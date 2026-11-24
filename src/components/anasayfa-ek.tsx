@@ -2,6 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import SosyalKanit from "@/components/sosyal-kanit";
+import TeklifBolumu from "@/components/teklif-bolumu";
 import ReferansSerit from "@/components/referans-serit";
 import { useSiteBaglantilari } from "@/components/site-baglantilari";
 import { bulunmaEki } from "@/utils/turkce-ek";
@@ -163,19 +164,14 @@ export function AnasayfaBolgeler() {
 
 export function AnasayfaKapanis() {
   return (
-    <section className="sg-ana-kapanis" aria-labelledby="anasayfa-kapanis">
-      <div className="sg-hizmet-ic">
-        <h2 id="anasayfa-kapanis" className="sg-ana-kapanis-baslik">
+    <TeklifBolumu
+      kaynak="Ana sayfa formu"
+      baslik={
+        <>
           Markanız için <em>net bir plan</em> çıkaralım
-        </h2>
-        <p className="sg-ana-kapanis-metin">
-          Sizi dinleyip markanıza özel teklif sunumunu hazırlayalım. Sunum
-          ücretsiz, karar sizin.
-        </p>
-        <Link className="sg-ana-kapanis-dugme" href="/teklif">
-          Teklif İste
-        </Link>
-      </div>
-    </section>
+        </>
+      }
+      spot="Sizi dinleyip markanıza özel teklif sunumunu hazırlayalım. Sunum ücretsiz, karar sizin."
+    />
   );
 }

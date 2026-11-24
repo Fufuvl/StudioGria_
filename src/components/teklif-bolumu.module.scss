@@ -1,0 +1,104 @@
+// Sayfa icine gomulu teklif formu bolumu: ilce, hizmet, blog ve ana sayfa.
+// Sektor sayfasindaki form bolumuyle ayni kurgu (solda metin, sagda form karti).
+// Renk kurali: murekkep, beyaz, gri; vurgu italik.
+
+.bolum {
+  --lacivert: #16181d;
+  --bronz: #16181d;
+  --metin: #1c1c1c;
+  --soluk: #6b6b6b;
+  --zemin: #fff;
+
+  background: #fff;
+  color: #16181d;
+  padding: clamp(64px, 8vw, 112px) 0;
+  border-top: 1px solid rgba(22, 24, 29, 0.12);
+  scroll-margin-top: 90px;
+}
+
+.kapsayici {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 60px);
+}
+
+.izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(36px, 5vw, 80px);
+  align-items: start;
+}
+
+.rozet {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  margin-bottom: 18px;
+}
+
+.baslik {
+  font-family: var(--tp-ff-heading), sans-serif;
+  font-size: clamp(28px, 3.3vw, 44px);
+  line-height: 1.14;
+  color: #16181d;
+  margin: 0 0 20px;
+
+  em {
+    font-style: italic;
+  }
+}
+
+.spot {
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.7;
+  color: #6b6b6b;
+  margin: 0 0 30px;
+  max-width: 520px;
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 520px;
+  border-top: 1px solid rgba(22, 24, 29, 0.12);
+
+  li {
+    padding: 14px 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #16181d;
+    border-bottom: 1px solid rgba(22, 24, 29, 0.12);
+  }
+}
+
+// Blog yazisi gibi dar sutunlarda: tek sutun, kenar boslugu ust ogeden gelir
+.dar {
+  padding: 48px 0 0;
+  margin: 56px 0 72px;
+
+  .kapsayici {
+    padding: 0;
+  }
+
+  .izgara {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .baslik {
+    font-size: clamp(22px, 2.6vw, 30px);
+  }
+
+  .spot {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .izgara {
+    grid-template-columns: 1fr;
+  }
+}

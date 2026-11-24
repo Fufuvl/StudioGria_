@@ -15,6 +15,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-10-17");
   // 18 Eki 2026: dort yeni sektor sayfasi, klinik acilis gorseli
   const sektorGuncelleme = new Date("2026-10-18");
+  // 18 Kas 2026: ana sayfa ve ilce sayfalari Bati Istanbul kimligine cekildi.
+  // 24 Kas 2026: ana sayfa, ilce ve hizmet sayfalarina gomulu teklif formu.
+  const yerelGuncelleme = new Date("2026-11-24");
 
   // Blog listesinin tazeligi en yeni yazinin tarihinden gelir; her derlemede
   // "bugun" yazmak arama motorlarina yanlis tazelik sinyali verir.
@@ -26,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const sabitSayfalar: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified,
+      lastModified: yerelGuncelleme,
       changeFrequency: "weekly",
       priority: 1.0,
     },
@@ -62,7 +65,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/bolgeler`,
-      lastModified,
+      lastModified: yerelGuncelleme,
       changeFrequency: "monthly",
       priority: 0.8,
     },
@@ -107,7 +110,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Hizmet detay sayfalari katalogdan otomatik uretilir
   const hizmetSayfalari: MetadataRoute.Sitemap = hizmetler.map((hizmet) => ({
     url: `${baseUrl}/hizmetler/${hizmet.slug}`,
-    lastModified,
+    lastModified: yerelGuncelleme,
     changeFrequency: "monthly",
     priority: 0.8,
   }));
@@ -123,7 +126,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Bolge sayfalari: yerel arama sonuclari icin
   const bolgeSayfalari: MetadataRoute.Sitemap = bolgeler.map((bolge) => ({
     url: `${baseUrl}/bolgeler/${bolge.slug}`,
-    lastModified,
+    lastModified: yerelGuncelleme,
     changeFrequency: "monthly",
     priority: 0.8,
   }));

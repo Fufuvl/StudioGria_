@@ -7,6 +7,7 @@ import Wrapper from "@/layouts/wrapper";
 import HeaderEleven from "@/layouts/headers/header-eleven";
 import FooterTwo from "@/layouts/footers/footer-two";
 import SosyalKanit from "@/components/sosyal-kanit";
+import TeklifBolumu from "@/components/teklif-bolumu";
 import {
   bolgeler,
   bolgeBul,
@@ -146,6 +147,11 @@ export default function BolgePage({ params }: Props) {
             <h1 className={`${styles.heroBaslik} sg-gir sg-gir-2`}>{bolge.h1}</h1>
             <p className={`${styles.heroSpot} sg-gir sg-gir-3`}>{bolge.giris}</p>
             <p className={`${styles.mesafe} sg-gir sg-gir-4`}>{bolge.mesafeNotu}</p>
+            <p className="sg-gir sg-gir-4">
+              <a className="sg-split-cta" href="#teklif-formu">
+                Teklif alın
+              </a>
+            </p>
             <div className="sg-gir sg-gir-5">
               <SosyalKanit />
             </div>
@@ -304,21 +310,18 @@ export default function BolgePage({ params }: Props) {
           </section>
         )}
 
+        <TeklifBolumu
+          kaynak={`İlçe sayfası: ${bolge.ilce}`}
+          baslik={
+            <>
+              {bulunmaEki(bolge.ilce, "ki")} işletmeniz için <em>teklif alın</em>
+            </>
+          }
+          spot="İşinizi dinleyip size uygun çalışma modelini ve fiyatı içeren bir teklif sunumu hazırlıyoruz. Görüşme için bir taahhüt gerekmiyor."
+        />
+
         <section className={styles.bolum}>
           <div className={styles.kapsayici}>
-            <div className={styles.cta}>
-              <h2 className={styles.ctaBaslik}>
-                {bulunmaEki(bolge.ilce, "ki")} işletmeniz için teklif alın
-              </h2>
-              <p className={styles.ctaMetin}>
-                İşinizi dinleyip size uygun çalışma modelini ve fiyatı içeren bir
-                teklif sunumu hazırlıyoruz. Görüşme için bir taahhüt gerekmiyor.
-              </p>
-              <Link className="sg-split-cta" href="/teklif">
-                Teklif alın
-              </Link>
-            </div>
-
             <div className={styles.digerler}>
               <h2 className={styles.digerBaslik}>
                 {bati ? "Batı İstanbul'da komşu ilçeler" : "Stüdyomuza yakın Batı İstanbul ilçeleri"}

@@ -7,6 +7,7 @@ import Wrapper from "@/layouts/wrapper";
 import HeaderEleven from "@/layouts/headers/header-eleven";
 import FooterTwo from "@/layouts/footers/footer-two";
 import ReferansSerit from "@/components/referans-serit";
+import TeklifBolumu from "@/components/teklif-bolumu";
 import HizmetIkonu from "@/components/hizmet-ikonlari";
 import IkiModel from "@/components/iki-model";
 import { hizmetler, hizmetBul } from "@/data/hizmet-data";
@@ -150,9 +151,9 @@ export default function HizmetDetayPage({ params }: Props) {
               <div>
                 <h1 className={styles.detayBaslik}>{hizmet.baslik ?? hizmet.ad}</h1>
                 <p className={styles.detayGiris}>{hizmet.giris}</p>
-                <Link className={styles.kapanisDugme} href="/teklif" style={{ background: "#16181d", color: "#fff" }}>
+                <a className={styles.kapanisDugme} href="#teklif-formu" style={{ background: "#16181d", color: "#fff" }}>
                   Bu hizmet için teklif alın
-                </Link>
+                </a>
               </div>
               <span className={styles.detayDevNo} aria-hidden="true">
                 {numara}
@@ -280,20 +281,16 @@ export default function HizmetDetayPage({ params }: Props) {
 
         <ReferansSerit tekSerit />
 
-        <section className={styles.kapanis}>
-          <div className={styles.kapsayici}>
-            <h2 className={styles.kapanisBaslik}>
+        <TeklifBolumu
+          kaynak={`Hizmet sayfası: ${hizmet.ad}`.slice(0, 60)}
+          baslik={
+            <>
               {hizmet.ad} için <em>net bir teklif</em> alın
-            </h2>
-            <p className={styles.kapanisMetin}>
-              Sizi dinleyip markanıza özel teklif sunumunu hazırlayalım. Sunum
-              ücretsiz, karar sizin.
-            </p>
-            <Link className={styles.kapanisDugme} href="/teklif">
-              Teklif İste
-            </Link>
-          </div>
-        </section>
+            </>
+          }
+          spot="Sizi dinleyip markanıza özel teklif sunumunu hazırlayalım. Sunum ücretsiz, karar sizin."
+          form={{ konu: `Hizmet: ${hizmet.ad}` }}
+        />
 
         <FooterTwo topCls="" />
       </main>

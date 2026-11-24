@@ -30,6 +30,8 @@ export type TeklifFormAyar = {
   konu?: string;
   // Form karti kaydirirken ekranda kalsin mi (yalnizca hero icinde anlamli)
   yapiskan?: boolean;
+  // Kisa form: e-posta ve hedef alanlari gizlenir (sayfa ici gomulu formlar)
+  kisa?: boolean;
   sektorEtiket?: string;
   sektorOrnek?: string;
   sektorHata?: string;
@@ -72,6 +74,7 @@ export default function TeklifForm({
   modelSecimi = true,
   konu,
   yapiskan = true,
+  kisa = false,
   sektorEtiket = "Sektör",
   sektorOrnek = "Restoran, otel, klinik, mağaza",
   sektorHata = "Sektörünüzü giriniz",
@@ -264,6 +267,7 @@ export default function TeklifForm({
           {hatalar.telefon && <span className={styles.hataMetni}>{hatalar.telefon}</span>}
         </div>
 
+        {!kisa && (
         <div className={styles.alan}>
           <label className={styles.etiket} htmlFor="teklif-eposta">E-posta</label>
           <input
@@ -278,6 +282,7 @@ export default function TeklifForm({
           />
           {hatalar.eposta && <span className={styles.hataMetni}>{hatalar.eposta}</span>}
         </div>
+        )}
 
         <div className={styles.alan}>
           <label className={styles.etiket} htmlFor="teklif-sektor">{sektorEtiket}</label>
@@ -293,6 +298,7 @@ export default function TeklifForm({
           {hatalar.sektor && <span className={styles.hataMetni}>{hatalar.sektor}</span>}
         </div>
 
+        {!kisa && (
         <div className={styles.alan}>
           <label className={styles.etiket} htmlFor="teklif-hedef">{hedefEtiket}</label>
           <input
@@ -306,6 +312,7 @@ export default function TeklifForm({
           />
           {hatalar.hedef && <span className={styles.hataMetni}>{hatalar.hedef}</span>}
         </div>
+        )}
 
         <button className={styles.gonder} type="submit" disabled={gonderiliyor}>
           {gonderiliyor ? "Gönderiliyor..." : "Teklif İste"}

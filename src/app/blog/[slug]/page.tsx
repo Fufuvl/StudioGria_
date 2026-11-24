@@ -5,6 +5,7 @@ import Link from "next/link";
 import Wrapper from "@/layouts/wrapper";
 import HeaderEleven from "@/layouts/headers/header-eleven";
 import FooterTwo from "@/layouts/footers/footer-two";
+import TeklifBolumu from "@/components/teklif-bolumu";
 import { blogYazilari, yaziBul } from "@/data/blog-yazilari";
 import { hizmetBul } from "@/data/hizmet-data";
 import { yayindakiVakalar } from "@/data/vaka-data";
@@ -314,16 +315,16 @@ export default function BlogYaziPage({ params }: Props) {
                 </div>
               )}
 
-              <aside className={styles.cta}>
-                <h2 className={styles.ctaBaslik}>Markanız için ne yapabiliriz?</h2>
-                <p className={styles.ctaMetin}>
-                  İşinizi dinleyip size uygun çalışma modelini ve fiyatı içeren bir
-                  teklif sunumu hazırlıyoruz. Görüşme için bir taahhüt gerekmiyor.
-                </p>
-                <Link className="sg-split-cta" href="/teklif">
-                  Teklif alın
-                </Link>
-              </aside>
+              <TeklifBolumu
+                dar
+                kaynak={`Blog: ${yazi.slug}`.slice(0, 60)}
+                baslik={
+                  <>
+                    Markanız için <em>ne yapabiliriz?</em>
+                  </>
+                }
+                spot="İşinizi dinleyip size uygun çalışma modelini ve fiyatı içeren bir teklif sunumu hazırlıyoruz. Görüşme için bir taahhüt gerekmiyor."
+              />
 
               <Link className={styles.geri} href="/blog">
                 Tüm yazılara dön
