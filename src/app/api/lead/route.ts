@@ -5,6 +5,8 @@ import {
   originGecerliMi,
   hizSiniriAsildiMi,
   istekAnahtari,
+  telefonNormalize,
+  cepNumarasiMi,
   type LeadAlanlari,
 } from "./spam-filtresi";
 import { biletDogrula } from "./bilet";
@@ -67,12 +69,11 @@ export async function POST(request: Request) {
 
   // 2. Vercel BotID: tarayici parmak izi ve davranis sinyalleriyle gorunmez
   // bot dogrulamasi. Ziyaretciye hicbir ek adim yuklemez.
+  // Karar burada verilmez: gizlilik eklentisi kullanan gercek ziyaretci de bot
+  // sanilabilir, bu yuzden once cep numarasi birakip birakmadigina bakilir.
+  let otomatikIstemci = false;
   try {
-    const botKontrolu = await checkBotId();
-    if (botKontrolu.isBot) {
-      console.warn("[lead] BotID otomatik istemci tespit etti");
-      return sessizRet();
-    }
+    otomatikIstemci = (await checkBotId()).isBot;
   } catch (hata) {
     // BotID ulasilamazsa lead kaybetmemek icin akisa devam edilir;
     // diger katmanlar (bilet, honeypot, icerik puanlamasi) yerinde kalir.
@@ -96,6 +97,11 @@ export async function POST(request: Request) {
   const mesaj = temizle(veri.mesaj, 2000);
   // Reklam kaynagi: istemcinin oturumdan okudugu UTM / fbclid ozeti
   const atif = temizle((veri as { atif?: unknown }).atif, 400);
+
+  if (otomatikIstemci && !cepNumarasiMi(telefon)) {
+    console.warn("[lead] BotID otomatik istemci tespit etti");
+    return sessizRet();
+  }
 
   // Ad ya da iletisim bilgisi yoksa kaydedilecek bir lead yok demektir
   if (!adSoyad && !telefon && !mesaj) {
@@ -134,7 +140,8 @@ export async function POST(request: Request) {
     return sessizRet();
   }
 
-  const supheli = filtre.karar === "supheli";
+  if (otomatikIstemci) filtre.sebepler.push("tarayıcı otomatik istemci gibi göründü");
+  const supheli = filtre.karar === "supheli" || otomatikIstemci;
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -155,10 +162,25 @@ export async function POST(request: Request) {
 
   const supheNotu = supheli
     ? `<p style="margin:0 0 16px;padding:10px 12px;background:#fff4e5;border-left:3px solid #d98324;font-size:13px;color:#7a4a10">
-         <strong>Otomatik uyari:</strong> bu gonderim spam olabilir (puan ${filtre.puan}).
+         <strong>Göz at:</strong> bu gönderim otomatik olabilir, gerçek müşteri de olabilir.
          Sebep: ${kacir(filtre.sebepler.join(", "))}.
-         Aramadan once bilgileri gozden gecirin.
        </p>`
+    : "";
+
+  // Tek dokunusla donus: ilk cevap ne kadar erken giderse gorusme o kadar kolay
+  // baslar. Metin hazir gelir, gondermeden once degistirilebilir.
+  const numara = telefonNormalize(telefon);
+  const ilkMesaj =
+    "Merhabalar, Studio Gria'dan yazıyorum. Sitemizden bıraktığınız talebi aldık, teşekkür ederiz. " +
+    "Size doğru bilgi verebilmem için işletmenizin Instagram adresini ya da web sitesini paylaşabilir misiniz? " +
+    "Dilerseniz bugün kısa bir telefon görüşmesi de yapabiliriz, hangi saat uygun olur?";
+  const dugme =
+    "display:inline-block;padding:12px 18px;margin:0 8px 8px 0;border-radius:8px;font-size:15px;font-weight:bold;text-decoration:none;color:#ffffff;";
+  const dugmeler = numara
+    ? `<p style="margin:0 0 16px">
+        ${cepNumarasiMi(telefon) ? `<a href="https://wa.me/${numara}?text=${encodeURIComponent(ilkMesaj)}" style="${dugme}background-color:#1f8f4e">WhatsApp'tan yaz</a>` : ""}
+        <a href="tel:+${numara}" style="${dugme}background-color:#2e2a6b">Ara</a>
+      </p>`
     : "";
 
   const html = `
@@ -166,21 +188,22 @@ export async function POST(request: Request) {
       <h2 style="margin:0 0 4px;font-size:18px">Yeni lead: ${kacir(kaynak)}</h2>
       <p style="margin:0 0 16px;color:#666;font-size:13px">${zaman}</p>
       ${supheNotu}
+      ${dugmeler}
       ${satir("Ad Soyad", kacir(adSoyad))}
       ${satir("Telefon", kacir(telefon))}
       ${satir("E-posta", kacir(eposta))}
-      ${satir("Sektor", kacir(sektor))}
+      ${satir("Sektör", kacir(sektor))}
       ${satir("Hedef", kacir(hedef))}
       ${satir("Konu", kacir(konu))}
       ${satir("Mesaj", kacir(mesaj))}
       ${satir("Kaynak", kacir(atif || "Doğrudan / organik (UTM yok)"))}
       <p style="margin:16px 0 0;color:#666;font-size:12px">
-        studiogria.com formundan otomatik olarak gonderildi.
+        studiogria.com formundan otomatik olarak gönderildi.
       </p>
     </div>
   `;
 
-  const baslik = `${supheli ? "[SUPHELI] " : ""}Yeni lead: ${adSoyad || telefon || kaynak}`;
+  const baslik = `${supheli ? "[SUPHELI] " : ""}Yeni lead: ${adSoyad || telefon || kaynak}${sektor || konu ? " · " + (sektor || konu) : ""}`;
 
   try {
     const yanit = await fetch("https://api.resend.com/emails", {

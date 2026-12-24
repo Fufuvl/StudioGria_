@@ -38,7 +38,7 @@ function hazirOlunca(hazir: () => boolean, calistir: () => void) {
 // dolduran ziyaretcinin kanali (Google organik, Meta, dogrudan) GA4'te bu
 // olay uzerinden gorulur. GA4'te "generate_lead" onemli etkinlik olarak
 // isaretlenmelidir.
-function ga4Olay(olay: string, params?: Record<string, unknown>) {
+export function ga4Olay(olay: string, params?: Record<string, unknown>) {
   hazirOlunca(
     () => typeof window.gtag === "function",
     () => window.gtag?.("event", olay, params),

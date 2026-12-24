@@ -1,4 +1,5 @@
 import { atifOku } from "./atif";
+import { ga4Olay } from "./meta-pixel";
 
 // Form gönderimlerinin ortak akışı:
 // 1. Veri sunucuya kaydedilir (e-posta bildirimi)
@@ -46,8 +47,12 @@ export async function leadKaydetVeBekle(veri: LeadVerisi): Promise<LeadYaniti> {
     const ok = Boolean(yanit.ok && govde && govde.ok);
     // sayilir alanı yoksa (eski yanıt biçimi) gönderim gerçek kabul edilir
     const sayilir = ok && govde?.sayilir !== false;
+    // Elenen ve hata alan denemeler de gorunsun: form gelmiyorsa sebebin
+    // ziyaretci mi, filtre mi, sunucu mu oldugu GA4'ten okunabilsin.
+    ga4Olay("form_denemesi", { form: veri.kaynak, durum: sayilir ? "sayildi" : ok ? "suphe" : "hata" });
     return { ok, sayilir };
   } catch {
+    ga4Olay("form_denemesi", { form: veri.kaynak, durum: "ag-hatasi" });
     return { ok: false, sayilir: false };
   }
 }

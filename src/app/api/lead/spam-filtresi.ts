@@ -5,7 +5,12 @@
 //   1. Kesin bot imzalari (honeypot, sure tuzagi, yabanci origin, link) sessizce reddedilir
 //   2. Icerik supheleri puanlanir; yuksek puan cope, orta puan "SUPHELI" etiketiyle yine de gelir
 //
+//   3. Aranabilir bir Turkiye cep numarasi birakan gonderim hicbir durumda
+//      sessizce silinmez: kesin bot imzasi tasisa bile "SUPHELI" etiketiyle gelir
+//
 // Boylece yanlis pozitif bir lead en fazla etiketlenir, hicbir zaman kaybolmaz.
+// (3. madde Aralik 2026'da eklendi: mesajina kendi site adresini yazan ve hata
+// alip formu ikinci kez gonderen gercek ziyaretciler sessizce eleniyordu.)
 
 import type { BiletDurumu } from "./bilet";
 
@@ -70,7 +75,7 @@ function rastgeleDizePuani(metin: string): { puan: number; sebepler: string[] } 
   }
   if (icBuyukHarf >= 2) {
     puan += 4;
-    sebepler.push("kelime ici rastgele buyuk harf");
+    sebepler.push("kelime içinde rastgele büyük harf");
   }
 
   // 2. Unlu harf orani. Turkce isimlerde bu oran genelde yuzde 35 uzerindedir.
@@ -79,7 +84,7 @@ function rastgeleDizePuani(metin: string): { puan: number; sebepler: string[] } 
     const unluSayisi = harfler.filter((k) => UNLULER.has(k)).length;
     if (unluSayisi / harfler.length < 0.25) {
       puan += 2;
-      sebepler.push("unlu harf orani cok dusuk");
+      sebepler.push("ünlü harf oranı çok düşük");
     }
   }
 
@@ -90,7 +95,7 @@ function rastgeleDizePuani(metin: string): { puan: number; sebepler: string[] } 
       ardisik += 1;
       if (ardisik >= 4) {
         puan += 2;
-        sebepler.push("ardisik sessiz harf yigini");
+        sebepler.push("art arda sessiz harf yığını");
         break;
       }
     } else {
@@ -101,14 +106,22 @@ function rastgeleDizePuani(metin: string): { puan: number; sebepler: string[] } 
   return { puan, sebepler };
 }
 
-// Turkiye numarasi dogrulamasi: 10 hane, mobil 5 ya da sabit hat 2/3/4 ile baslar
-function telefonGecerliMi(ham: string): boolean {
+// Turkiye numarasi: 10 hane, mobil 5 ya da sabit hat 2/3/4 ile baslar.
+// Gecerliyse ulke kodlu bicimi (905321234567), degilse null doner.
+export function telefonNormalize(ham: string): string | null {
   let rakamlar = ham.replace(/\D/g, "");
   if (rakamlar.startsWith("0090")) rakamlar = rakamlar.slice(4);
   else if (rakamlar.startsWith("90") && rakamlar.length > 10) rakamlar = rakamlar.slice(2);
   else if (rakamlar.startsWith("0")) rakamlar = rakamlar.slice(1);
-  if (rakamlar.length !== 10) return false;
-  return /^[2345]/.test(rakamlar);
+  return /^[2345]\d{9}$/.test(rakamlar) ? "90" + rakamlar : null;
+}
+
+// Arayip ulasabilecegimiz bir cep numarasi mi? Turkiye cep operatorleri
+// 50, 51, 53, 54, 55 ve 56 ile baslar; bu aralik rastgele uretilen yabanci
+// numaralarin buyuk bolumunu disarida birakir.
+export function cepNumarasiMi(ham: string | undefined): boolean {
+  const numara = ham ? telefonNormalize(ham) : null;
+  return numara !== null && /^905[013456]/.test(numara);
 }
 
 // Gmail adreslerinde nokta ve arti etiketi yok sayilir; ayni kutuya dusen
@@ -141,25 +154,33 @@ const LINK_DESENI = /(https?:\/\/|www\.|\[url|<a\s|\[link)/i;
 const YABANCI_ALFABE = /[Ѐ-ӿͰ-Ͽ一-鿿぀-ヿ؀-ۿ]/;
 
 export function spamDegerlendir(veri: LeadAlanlari): FiltreSonucu {
+  const sonuc = degerlendir(veri);
+  if (sonuc.karar === "reddedildi" && cepNumarasiMi(veri.telefon)) {
+    return { ...sonuc, karar: "supheli" };
+  }
+  return sonuc;
+}
+
+function degerlendir(veri: LeadAlanlari): FiltreSonucu {
   const sebepler: string[] = [];
 
   // --- Kesin bot imzalari: puanlamaya bile girmez ---
 
   // Honeypot: gorunmez alan yalnizca otomatik doldurma ile dolar
   if (typeof veri.website === "string" && veri.website.trim() !== "") {
-    return { karar: "reddedildi", puan: 99, sebepler: ["honeypot alani doldurulmus"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["gizli tuzak alanı doldurulmuş"] };
   }
 
   // Imzali bilet: sure ve kaynak kaniti. Kurcalanmis, tekrar kullanilmis ya da
   // dort saniyeden hizli gonderilmis biletler kesin bot isaretidir.
   if (veri.biletDurumu === "bozuk") {
-    return { karar: "reddedildi", puan: 99, sebepler: ["form bileti kurcalanmis"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["form bileti tanınmadı"] };
   }
   if (veri.biletDurumu === "tekrar") {
-    return { karar: "reddedildi", puan: 99, sebepler: ["ayni form bileti tekrar kullanilmis"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["aynı form ikinci kez gönderilmiş"] };
   }
   if (veri.biletDurumu === "cok-hizli") {
-    return { karar: "reddedildi", puan: 99, sebepler: ["form dort saniyeden hizli gonderildi"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["form dört saniyeden hızlı gönderildi"] };
   }
 
   // Bilet yoksa istemcinin bildirdigi sureye bakariz. Bu deger uydurulabilir,
@@ -172,7 +193,7 @@ export function spamDegerlendir(veri: LeadAlanlari): FiltreSonucu {
     return {
       karar: "reddedildi",
       puan: 99,
-      sebepler: ["form " + veri.sureSaniye + " saniyede gonderildi"],
+      sebepler: ["form " + veri.sureSaniye + " saniyede gönderildi"],
     };
   }
 
@@ -181,11 +202,11 @@ export function spamDegerlendir(veri: LeadAlanlari): FiltreSonucu {
     .join(" ");
 
   if (LINK_DESENI.test(tumMetin)) {
-    return { karar: "reddedildi", puan: 99, sebepler: ["metinde baglanti var"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["metinde bağlantı var"] };
   }
 
   if (YABANCI_ALFABE.test(tumMetin)) {
-    return { karar: "reddedildi", puan: 99, sebepler: ["yabanci alfabe karakterleri"] };
+    return { karar: "reddedildi", puan: 99, sebepler: ["yabancı alfabeyle yazılmış"] };
   }
 
   // --- Puanlanan supheler ---
@@ -201,37 +222,37 @@ export function spamDegerlendir(veri: LeadAlanlari): FiltreSonucu {
     sebepler.push("form bileti yok");
     if (typeof veri.sureSaniye !== "number") {
       puan += 2;
-      sebepler.push("form suresi de bildirilmemis");
+      sebepler.push("form süresi de bildirilmemiş");
     }
   } else if (biletDurumu === "suresi-dolmus") {
     puan += 2;
-    sebepler.push("form biletinin suresi dolmus");
+    sebepler.push("form biletinin süresi dolmuş");
   }
 
   if (veri.adSoyad) {
     if (/\d/.test(veri.adSoyad)) {
       puan += 3;
-      sebepler.push("ad soyad alaninda rakam var");
+      sebepler.push("ad soyad alanında rakam var");
     }
     const analiz = rastgeleDizePuani(veri.adSoyad);
     puan += analiz.puan;
     sebepler.push(...analiz.sebepler.map((s) => "ad soyad: " + s));
   }
 
-  if (veri.telefon && !telefonGecerliMi(veri.telefon)) {
+  if (veri.telefon && !telefonNormalize(veri.telefon)) {
     puan += 3;
-    sebepler.push("telefon Turkiye formatina uymuyor");
+    sebepler.push("telefon Türkiye biçimine uymuyor");
   }
 
   if (veri.sektor) {
     const sektor = veri.sektor.trim();
     if (sektor.length >= 3 && !sektor.split("").some(harfMi)) {
       puan += 4;
-      sebepler.push("sektor alaninda hic harf yok");
+      sebepler.push("sektör alanında hiç harf yok");
     } else {
       const analiz = rastgeleDizePuani(sektor);
       puan += analiz.puan;
-      sebepler.push(...analiz.sebepler.map((s) => "sektor: " + s));
+      sebepler.push(...analiz.sebepler.map((s) => "sektör: " + s));
     }
   }
 
@@ -246,7 +267,7 @@ export function spamDegerlendir(veri: LeadAlanlari): FiltreSonucu {
     const [yerel, alan] = eposta.split("@");
     if (alan && ATILABILIR_ALANLAR.includes(alan)) {
       puan += 4;
-      sebepler.push("tek kullanimlik e-posta servisi");
+      sebepler.push("tek kullanımlık e-posta servisi");
     }
     // Gmail nokta hilesi: tek kutuya dusen sayisiz varyant uretmek icin kullanilir
     if (yerel && (alan === "gmail.com" || alan === "googlemail.com")) {

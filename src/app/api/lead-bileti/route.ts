@@ -15,9 +15,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ hata: "gecersiz kaynak" }, { status: 403 });
   }
 
-  const dogrulama = await checkBotId();
-  if (dogrulama.isBot) {
-    return NextResponse.json({ hata: "erisim reddedildi" }, { status: 403 });
+  try {
+    const dogrulama = await checkBotId();
+    if (dogrulama.isBot) {
+      return NextResponse.json({ hata: "erisim reddedildi" }, { status: 403 });
+    }
+  } catch (hata) {
+    // BotID ulasilamazsa bilet yine verilir; aksi halde o surede gelen her
+    // gercek form "bilet yok" diye supheli sayilir. Gonderim aninda ayni
+    // dogrulama lead/route.ts icinde yeniden yapilir.
+    console.error("[lead-bileti] BotID dogrulamasi yapilamadi:", hata);
   }
 
   return NextResponse.json(
