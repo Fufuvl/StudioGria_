@@ -6,7 +6,7 @@ import { leadKaydetVeBekle, whatsappAc } from "@/utils/lead";
 import { BotTuzagi, useFormSuresi, useFormBileti } from "@/components/form/bot-tuzagi";
 
 // Zaten form odakli olan sayfalarda popup gostermeyiz
-const POPUP_KAPALI_SAYFALAR = ["/teklif", "/ai-urun-gorseli"];
+const POPUP_KAPALI_SAYFALAR = ["/teklif", "/ai-urun-gorseli", "/contact"];
 
 export default function LeadPopup() {
   const pathname = usePathname();
@@ -40,6 +40,20 @@ export default function LeadPopup() {
     const KAYDIRMA_ESIGI = 1500;
     let toplamKaydirma = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let karar: ReturnType<typeof setTimeout> | undefined;
+
+    // 24 Ara 2026: pencere, sayfaya gömülü teklif formuna inen ziyaretçinin
+    // üstüne ve form doldurulurken 22. saniyede açılıyordu. Sayfadaki formla
+    // ilgilenen kişiye pencere gösterilmez; diğer herkes için kural aynıdır.
+    function formGorunuyor() {
+      const kutu = document.getElementById("teklif-formu")?.getBoundingClientRect();
+      return !!kutu && kutu.top < window.innerHeight * 0.85 && kutu.bottom > 0;
+    }
+
+    function onIlgi(olay: Event) {
+      const hedef = olay.target;
+      if (hedef instanceof Element && hedef.closest('form, a[href$="#teklif-formu"]')) temizle();
+    }
 
     function onWheel(olay: WheelEvent) {
       toplamKaydirma += Math.abs(olay.deltaY);
@@ -58,18 +72,30 @@ export default function LeadPopup() {
 
     function temizle() {
       if (timer) clearTimeout(timer);
+      if (karar) clearTimeout(karar);
+      document.removeEventListener("focusin", onIlgi);
+      document.removeEventListener("click", onIlgi);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("scroll", onScroll);
     }
 
+    // Yumuşak kaydırma sürerken formun yeri henüz oturmamıştır; karar kısa bir
+    // beklemeden sonra verilir.
     function goster() {
-      setIsOpen(true);
-      sessionStorage.setItem("sg_popup_shown", "true");
-      temizle();
+      if (karar) return;
+      karar = setTimeout(() => {
+        const acilsin = !formGorunuyor();
+        temizle();
+        if (!acilsin) return;
+        setIsOpen(true);
+        sessionStorage.setItem("sg_popup_shown", "true");
+      }, 900);
     }
 
     timer = setTimeout(goster, 22000);
+    document.addEventListener("focusin", onIlgi);
+    document.addEventListener("click", onIlgi);
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
